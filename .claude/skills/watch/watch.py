@@ -10,7 +10,7 @@ def parse_vtt(text):
     shortcut: a line identical to the one just kept is treated as a rolling repeat, so a word
     genuinely said twice in a row ("Yes. Yes.") keeps one copy; fine for reading a video."""
     lines, last = [], None
-    for block in text.replace("\r\n", "\n").split("\n\n"):
+    for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
         m = re.search(r"^(?:(\d+):)?(\d+):(\d+)\.\d+ -->", block, re.M)
         if not m:
             continue
@@ -34,8 +34,8 @@ def main(url, out):
     subprocess.run(yt + ["--skip-download", "--write-auto-subs", "--write-subs", "--sub-langs", "en",
                          "--sub-format", "vtt", "--print-to-file", "%(title)s | %(duration_string)s", "info.txt",
                          "-o", "subs", "--", url], check=True)
-    lines = [l for vtt in sorted(out.glob("subs*.vtt"))[:1] for l in parse_vtt(vtt.read_text())]
-    (out / "transcript.txt").write_text("\n".join(lines) + "\n" if lines else "(no English captions found)\n")
+    lines = [l for vtt in sorted(out.glob("subs*.vtt"))[:1] for l in parse_vtt(vtt.read_text(encoding="utf-8"))]
+    (out / "transcript.txt").write_text("\n".join(lines) + "\n" if lines else "(no English captions found)\n", encoding="utf-8")
 
     # Frames: storyboard sheets (grids of small thumbnails) come from i.ytimg.com; full video needs googlevideo.com.
     subprocess.run(yt + ["-f", "sb0/sb1/sb2", "-o", "storyboard.%(ext)s", "--", url], check=False)
@@ -43,7 +43,7 @@ def main(url, out):
         msg = email.message_from_bytes(mh.read_bytes())
         for i, part in enumerate(p for p in msg.walk() if p.get_content_type().startswith("image/")):
             (out / f"sheet_{i:03d}.jpg").write_bytes(part.get_payload(decode=True))
-    print((out / "info.txt").read_text().strip(), f"| {len(lines)} transcript lines | {len(list(out.glob('sheet_*.jpg')))} sheets")
+    print((out / "info.txt").read_text(encoding="utf-8").strip(), f"| {len(lines)} transcript lines | {len(list(out.glob('sheet_*.jpg')))} sheets")
 
 
 if __name__ == "__main__":
