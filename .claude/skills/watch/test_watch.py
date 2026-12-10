@@ -21,4 +21,6 @@ assert parse_vtt(VTT) == ["[00:01] [Music]", "[00:03] hello there", "[00:04] gen
 assert parse_vtt(VTT.replace("\n", "\r\n")) == parse_vtt(VTT)
 assert parse_vtt("01:02:03.000 --> 01:02:04.000\nlate") == ["[1:02:03] late"]
 assert parse_vtt(VTT.replace("\n", "\r")) == parse_vtt(VTT)
+assert parse_vtt(VTT.replace("\n\n", "\n  \n")) == parse_vtt(VTT)
+assert parse_vtt("00:00:01.000 --> 00:00:02.000\nR&amp;D") == ["[00:01] R&D"]
 print("ok")

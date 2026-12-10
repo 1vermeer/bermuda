@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch a YouTube video's transcript and storyboard frames: watch.py URL OUTDIR"""
-import email, re, subprocess, sys
+import email, html, re, subprocess, sys
 from pathlib import Path
 
 
@@ -10,13 +10,13 @@ def parse_vtt(text):
     shortcut: a line identical to the one just kept is treated as a rolling repeat, so a word
     genuinely said twice in a row ("Yes. Yes.") keeps one copy; fine for reading a video."""
     lines, last = [], None
-    for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
+    for block in re.split(r"\n[ \t]*\n", text.replace("\r\n", "\n").replace("\r", "\n")):
         m = re.search(r"^(?:(\d+):)?(\d+):(\d+)\.\d+ -->", block, re.M)
         if not m:
             continue
         h, mi, s = (int(g or 0) for g in m.groups())
         for raw in block[m.end():].splitlines()[1:]:
-            text = re.sub(r"<[^>]+>", "", raw).strip()
+            text = html.unescape(re.sub(r"<[^>]+>", "", raw)).strip()
             if text and text != last:
                 stamp = f"{h}:{mi:02d}:{s:02d}" if h else f"{mi:02d}:{s:02d}"
                 lines.append(f"[{stamp}] {text}")
