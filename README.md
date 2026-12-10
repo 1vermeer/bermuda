@@ -12,6 +12,7 @@ A home for Claude Code skills. It vendors the [ponytail](https://github.com/Diet
 | `ponytail-debt` | List every `shortcut:` comment as a debt ledger |
 | `ponytail-gain` | Show ponytail's measured savings |
 | `ponytail-help` | Quick reference |
+| `watch` | Watch a YouTube video from its transcript and storyboard frames (not vendored; written here) |
 
 Run one with `/<skill-name>`, e.g. `/ponytail-review`.
 
