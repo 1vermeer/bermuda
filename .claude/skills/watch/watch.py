@@ -26,7 +26,7 @@ def parse_vtt(text):
 
 def main(url, out):
     out.mkdir(parents=True, exist_ok=True)
-    for old in [*out.glob("subs*.vtt"), *out.glob("storyboard*"), *out.glob("sheet_*.jpg"), out / "info.txt", out / "transcript.txt"]:
+    for old in [*out.glob("subs*.vtt"), out / "storyboard.mhtml", *out.glob("sheet_*.jpg"), out / "info.txt", out / "transcript.txt"]:
         old.unlink(missing_ok=True)  # a reused folder must not mix in the last video
     yt = ["yt-dlp", "-q", "--no-warnings", "--no-playlist", "-P", str(out)]
 
@@ -39,7 +39,7 @@ def main(url, out):
 
     # Frames: storyboard sheets (grids of small thumbnails) come from i.ytimg.com; full video needs googlevideo.com.
     subprocess.run(yt + ["-f", "sb0/sb1/sb2", "-o", "storyboard.%(ext)s", "--", url], check=False)
-    for mh in out.glob("storyboard*.mhtml"):
+    for mh in [out / "storyboard.mhtml"] if (out / "storyboard.mhtml").exists() else []:
         msg = email.message_from_bytes(mh.read_bytes())
         for i, part in enumerate(p for p in msg.walk() if p.get_content_type().startswith("image/")):
             (out / f"sheet_{i:03d}.jpg").write_bytes(part.get_payload(decode=True))
