@@ -13,12 +13,18 @@ START_CASH = 10_000.0
 FEE = 0.001  # 0.1% per trade, roughly what exchanges charge
 
 
-def fetch_daily_closes(product="BTC-USD"):
-    # Coinbase public market data: no account or key needed. Returns up to 300 days, newest first.
-    url = f"https://api.exchange.coinbase.com/products/{product}/candles?granularity=86400"
-    req = urllib.request.Request(url, headers={"User-Agent": "papertrade"})
-    rows = json.load(urllib.request.urlopen(req, timeout=15))
-    rows.sort(key=lambda r: r[0])  # oldest first; each row is [time, low, high, open, close, volume]
+def fetch_daily_closes(product="BTC-USD", days=300):
+    # Coinbase public market data: no account or key needed. At most 300 days per request.
+    import time
+    end, rows = int(time.time()), []
+    while days > 0:
+        n = min(days, 300)
+        url = (f"https://api.exchange.coinbase.com/products/{product}/candles?granularity=86400"
+               f"&start={end - n * 86400}&end={end}")
+        req = urllib.request.Request(url, headers={"User-Agent": "papertrade"})
+        rows += json.load(urllib.request.urlopen(req, timeout=15))
+        end, days = end - n * 86400, days - n
+    rows = sorted({r[0]: r for r in rows}.values(), key=lambda r: r[0])  # oldest first; each row is [time, low, high, open, close, volume]
     return [(r[0], r[4]) for r in rows]
 
 
@@ -26,11 +32,11 @@ def sma(values, n):
     return sum(values[-n:]) / n
 
 
-def backtest(closes):
+def backtest(closes, short_n=SHORT, long_n=LONG):
     cash, coins, trades = START_CASH, 0.0, []
     prices = [p for _, p in closes]
-    for i in range(LONG, len(prices)):
-        short, long_ = sma(prices[:i + 1], SHORT), sma(prices[:i + 1], LONG)
+    for i in range(long_n, len(prices)):
+        short, long_ = sma(prices[:i + 1], short_n), sma(prices[:i + 1], long_n)
         price = prices[i]
         if short > long_ and coins == 0:
             coins = cash * (1 - FEE) / price
@@ -41,7 +47,7 @@ def backtest(closes):
             coins = 0.0
             trades.append(("SELL", closes[i][0], price))
     final = cash + coins * prices[-1]
-    hold = START_CASH * prices[-1] / prices[LONG]  # just buying on day LONG and holding
+    hold = START_CASH * prices[-1] / prices[long_n]  # just buying on day long_n and holding
     return final, hold, trades
 
 
